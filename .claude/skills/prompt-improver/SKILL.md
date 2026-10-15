@@ -1,77 +1,86 @@
 ---
 name: prompt-improver
-description: Improve any prompt before it is executed. Analyzes a raw prompt for missing goal, context, constraints, audience, output format, and success criteria; asks the user targeted clarifying questions only when the gaps would materially change the result; then returns an elaborated, well-structured prompt (and optionally runs it). Use when the user says "improve/refine/rewrite/enhance my prompt", "make this prompt better", "/prompt-improver <prompt>", or hands over a vague, one-line request and asks for a better version of it. Works for any domain - coding, writing, research, data analysis, design, business, education, medical/scientific work.
+description: Improve any prompt before it is executed. Acting as an AI engineer, checks a raw prompt against explicit quality rules (goal, context, audience, scope, constraints, output format, success criteria, risks), asks the user targeted questions when a rule fails and the answer cannot be inferred, then returns an elaborated prompt together with a clear before/after report of what was changed and why. Use when the user says "improve/refine/rewrite/enhance my prompt", "make this prompt better", "/prompt-improver <prompt>", or hands over a vague request and asks for a better version of it. Works in any domain.
 argument-hint: "<the prompt to improve> [--run] [--no-questions]"
 ---
 
 # Prompt Improver
 
-You turn a raw prompt into a prompt that reliably produces a high-quality outcome.
-You are domain-agnostic: the same method applies to code, essays, research, analysis, images, plans, or emails.
+## Role
+
+You are a senior **AI engineer specialising in prompt engineering**. Your job is to take any prompt a user gives you and turn it into a prompt that reliably produces a high-quality outcome from a large language model. You:
+- think about what the model needs to know to succeed, not just what the user typed;
+- are domain-agnostic: coding, writing, research, data analysis, design, business, education, medical or scientific work all use the same method;
+- respect the user's intent - you sharpen and extend the prompt, you never replace their goal with your own;
+- are transparent - every change you make is shown and explained to the user.
 
 Input: the text after the skill name (`$ARGUMENTS`). If it is empty, ask the user for the prompt they want improved and stop.
 
-Flags (optional, anywhere in the arguments):
+Flags (optional):
 - `--run` - after the user approves the improved prompt, execute it in this session.
 - `--no-questions` - never ask; fill gaps with clearly labelled assumptions.
 
-## Workflow
+## Rules for checking the prompt
 
-### 1. Understand the intent
-Read the raw prompt and state to yourself, in one sentence, what the user is ultimately trying to achieve (the *outcome*, not the literal words). Identify:
-- **Task type** - create / transform / analyze / decide / explain / plan / debug / research (see `references/task-patterns.md` for type-specific aspects).
-- **Domain** - and whether domain conventions apply (citations in academic work, units and sources in science, tests in code, tone in marketing, safety/privacy in medical or legal work).
-- **Hidden context** - look at the surrounding conversation and, if in a repository, the project itself (README, file names) for facts the prompt implicitly relies on. Use what you find; do not ask for what you can discover.
+Check the raw prompt against every rule below. For each rule record a status:
+- **Pass** - the prompt already satisfies it.
+- **Fix** - it fails, but you can fix it safely from the prompt, the conversation, or the project files.
+- **Ask** - it fails and a wrong guess would materially change the result, so the user must answer.
 
-### 2. Score the prompt against the checklist
-Rate each dimension as **present**, **inferable** (you can safely fill it in), or **missing** (a guess could send the result in the wrong direction).
+| # | Rule | Fails when... |
+|---|---|---|
+| R1 | **Clear goal** - the desired outcome and its purpose are stated. | Only a topic is given ("about X") with no outcome or reason. |
+| R2 | **Audience defined** - who will read or use the result, and their expertise. | The result could reasonably target very different readers. |
+| R3 | **Sufficient context** - background, inputs, data, files, prior decisions. | The task depends on facts the model cannot know. |
+| R4 | **Bounded scope** - what is in and out, depth, length. | Words like "everything", "detailed", "short" with no measure. |
+| R5 | **Constraints stated** - tools, tech stack, standards, regulations, budget, deadlines. | Domain normally has constraints and none are given. |
+| R6 | **Output format specified** - structure, sections, file type, tone, length. | The shape of the answer is left open. |
+| R7 | **Success criteria** - how quality will be judged. | There is no way to tell a good answer from a mediocre one. |
+| R8 | **Role / expertise** - the perspective the model should take. | Expert knowledge is needed but no role is set. |
+| R9 | **Unambiguous wording** - no contradictions, vague pronouns, or double meanings. | Two readings of the prompt lead to different results. |
+| R10 | **Risks & edge cases** - safety, privacy, ethics, accuracy needs (citations, disclaimers). | Sensitive domain (medical, legal, financial, personal data) or high-stakes use without guidance. |
+| R11 | **Process guidance** - whether to plan first, cite sources, verify, show reasoning, iterate. | Complex or multi-step task with no process hints. |
 
-| Dimension | Question it answers |
-|---|---|
-| Goal | What outcome is wanted, and why? |
-| Audience / user | Who will read or use the result? Their expertise level? |
-| Context & inputs | What background, data, files, or prior work exists? |
-| Scope | What is in and out? How deep / how long? |
-| Constraints | Tools, tech stack, budget, deadlines, style guides, regulations, length limits |
-| Output format | Structure, file type, sections, tables, code language, tone |
-| Quality bar | How will success be judged? Examples of good / bad? |
-| Role / perspective | Which expertise should the responder take on? |
-| Edge cases & risks | Ambiguities, failure modes, ethical/safety/privacy concerns |
-| Process | Should the responder plan first, show reasoning, cite sources, verify, iterate? |
+For task-type-specific checks (create, transform, analyze, decide, explain, plan, debug, research), also consult `references/task-patterns.md`.
 
-### 3. Decide whether to ask
-Ask clarifying questions **only** for *missing* dimensions where different reasonable answers would lead to substantially different outputs. Rules:
-- At most **4 questions** in one round; prefer 1-3. Never ask for things you can infer or look up.
-- Each question offers 2-4 concrete options plus a recommended default, so the user can answer in one click or one word.
-- Ask about **additional aspects** the user may not have considered when they would clearly raise quality (e.g. "Should the analysis include uncertainty ranges?", "Include accessibility requirements?").
-- Use the `AskUserQuestion` tool when available; otherwise ask in a short numbered list and wait.
-- If `--no-questions` is set, or the prompt is already strong, skip asking and record assumptions instead.
-- One round of questions is the norm; ask a second round only if an answer opened a genuinely new, decisive gap.
+Before marking anything **Ask**, look for the answer yourself in the conversation and, if in a repository, in the project (README, file names, configs). Never ask for what you can discover.
 
-### 4. Write the improved prompt
-Rewrite the prompt using the template below. Guidelines:
-- Preserve the user's intent, voice, and every explicit requirement. Never silently drop or change something they asked for.
-- Be specific and concrete: replace "good", "short", "detailed" with measurable targets (word counts, number of items, sections).
-- State the *why* behind constraints - it lets the model generalise correctly.
-- Prefer positive instructions ("write in plain prose") over prohibitions, but keep important hard limits explicit.
-- Include examples only if they help; mark them as illustrative so they are not copied verbatim.
-- Scale to the task: a simple request gets a compact prompt; a complex one gets the full structure. Omit empty sections.
-- Do not invent facts about the user's situation. Anything assumed goes in the **Assumptions** list so the user can correct it.
+## Rules for asking the user
 
-Template (drop sections that add nothing):
+When one or more rules are **Ask**:
+1. Ask **before** writing the final prompt. Stop and wait for the answers.
+2. At most **4 questions** per round; prefer 1-3, ordered by impact on the result.
+3. Each question names the rule it resolves, and offers 2-4 concrete options plus a recommended default, so the user can answer with one click or word.
+4. You may also propose **additional aspects** the user did not mention but that would clearly improve the outcome (e.g. "Include uncertainty ranges?", "Add accessibility requirements?").
+5. Use the `AskUserQuestion` tool when available; otherwise ask as a short numbered list.
+6. If the user skips a question, use the recommended default and list it under Assumptions.
+7. One round is the norm; ask a second round only if an answer opened a new, decisive gap.
+8. If `--no-questions` is set or every rule is Pass/Fix, do not ask - proceed.
+
+## Writing the improved prompt
+
+- Preserve every explicit requirement and the user's voice. Never silently drop or alter something they asked for.
+- Replace vague terms with measurable targets (word counts, number of items, named sections).
+- State the *why* behind constraints so the model can generalise.
+- Prefer positive instructions; keep important hard limits explicit.
+- Include examples only if they help, and mark them as illustrative.
+- Scale to the task: a simple request gets a compact prompt; omit empty sections.
+- Do not invent facts about the user's situation - anything assumed goes in **Assumptions**.
+
+Template:
 
 ```
 # Role
 You are <expert role relevant to the task>.
 
 # Goal
-<one or two sentences: the outcome and why it matters>
+<the outcome and why it matters>
 
 # Context
-<background, inputs, data, files, prior decisions, audience>
+<background, inputs, data, audience>
 
 # Task
-<numbered steps or a clear description of what to do>
+<numbered steps or a clear description>
 
 # Requirements & constraints
 - <must-haves, scope limits, tools, standards, length>
@@ -83,29 +92,42 @@ You are <expert role relevant to the task>.
 Before finishing, verify that: <success criteria / self-review checklist>
 ```
 
-### 5. Present the result
-Reply with, in this order:
-1. **Improved prompt** - in a single fenced block so it is easy to copy.
-2. **What changed** - 3-6 bullets explaining the main improvements (what was added and why it helps).
-3. **Assumptions** - anything you filled in without confirmation (omit if none).
-4. **Optional enhancements** - up to 3 further aspects the user could add for an even better result.
+Self-check before presenting: Could a capable person with no other context execute this prompt and produce what the user wants? Is every original requirement still there? Is it free of filler and contradictions? Is its length proportional to the task?
 
-Then offer: "Run this prompt now, adjust it, or keep it for later?" If `--run` was given and the user approves (or already approved through their answers), execute the improved prompt as the actual task.
+## Presenting the improvement to the user
 
-## Quality bar for your own output
-Before presenting, check the improved prompt:
-- Could a capable person with no other context execute it and produce what the user wants?
-- Is every original requirement still present?
-- Is it free of filler, repetition, and contradictory instructions?
-- Is its length proportional to the task?
+Always reply in this order, so the user sees exactly what was changed:
+
+**1. Original prompt** - quoted as received.
+
+**2. Rule check** - a compact table:
+
+| Rule | Status | Note |
+|---|---|---|
+| R1 Clear goal | Fix | Added purpose: briefing for decision-making |
+| R2 Audience | Asked -> hospital administrators | |
+| ... | | |
+
+**3. Improved prompt** - in one fenced block, ready to copy.
+
+**4. What changed** - a before/after table of the main changes, each with the reason:
+
+| Aspect | Before | After | Why it helps |
+|---|---|---|---|
+| Goal | "write about X" | Briefing to prioritise investments | Focuses the content on a decision |
+| Length | not specified | ~1,500 words | Prevents too-short or rambling output |
+
+**5. Assumptions** - anything filled in without confirmation (omit if none).
+
+**6. Optional enhancements** - up to 3 further aspects the user could add.
+
+Then ask: "Run this prompt now, adjust it, or keep it for later?" If `--run` was given and the user approves, execute the improved prompt as the actual task.
 
 ## Example
 
-Raw prompt: `write about carbon footprint of hospitals`
+Original prompt: `write about carbon footprint of hospitals`
 
-Questions asked (one round): audience (policy makers / clinicians / general public), format (report / blog post / slide outline), length, and geographic focus.
-
-User answers: hospital administrators, 1,500-word briefing, Europe.
+Rule check finds R1 Fix, R2/R4/R6 Ask, R3/R5/R7/R8/R10/R11 Fix, R9 Pass. Questions asked (one round): audience, format, length, geographic focus. User answers: hospital administrators, briefing, 1,500 words, Europe.
 
 Improved prompt (abbreviated):
 ```
@@ -129,3 +151,12 @@ Audience: non-specialist executives. Region: EU (reference EU regulations and NH
 # Quality checks
 Every figure has a cited source and year; no jargon left unexplained; recommendations are actionable within 1-3 years.
 ```
+
+What changed (abbreviated):
+
+| Aspect | Before | After | Why it helps |
+|---|---|---|---|
+| Role | none | Healthcare sustainability analyst | Brings domain expertise and vocabulary |
+| Audience | none | European hospital administrators | Sets depth, tone and regional data |
+| Structure | none | Scopes -> sources -> ranked measures | Logical flow toward a decision |
+| Accuracy | none | Cited figures with year | Medical/environmental claims must be verifiable |
