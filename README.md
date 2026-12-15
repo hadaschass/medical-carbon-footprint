@@ -98,3 +98,15 @@ test/                     node:test suites
 | GET | `/api/factors` | selectable factor tables |
 | POST | `/api/draft` `{ name }` | draft definition for an unknown product |
 | POST | `/api/estimate` `{ product, quantity }` | footprint result (422 with details on invalid input) |
+
+## Ethics review agent (Claude Code)
+
+`.claude/agents/ethics-reviewer.md` defines a Claude Code subagent that checks
+an ethics request (for example a research-ethics application or protocol)
+against the rules in `.claude/ethics/rules.md` and returns a rule-by-rule
+table with an overall recommendation. Edit the rules file to use your own
+committee's rules. In Claude Code, ask for example:
+
+> Use the ethics-reviewer agent to review requests/my-study.pdf
+
+The agent only reads files; the final decision stays with human reviewers.
