@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node tools/ms.mjs:*)",
+      "Bash(node tools/lit.mjs:*)",
+      "Bash(npm test)",
+      "Bash(date:*)",
+      "Bash(git rev-parse:*)",
+      "WebSearch",
+      "WebFetch"
+    ]
+  }
+}

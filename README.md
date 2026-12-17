@@ -87,7 +87,17 @@ src/engine/calculator.js  footprint model + input validation
 src/engine/search.js      fuzzy product search + draft generator
 public/                   interactive frontend (HTML/CSS/JS)
 test/                     node:test suites
+manuscript-agent/         Claude Code workplace for drafting and reviewing papers (see below)
 ```
+
+## Manuscript agent
+
+[`manuscript-agent/`](manuscript-agent/README.md) is a separate Claude Code
+workplace that drafts a manuscript from a venue's instructions, template and
+focus, fills its chapters from the researcher's content, and reviews it
+chapter by chapter against current, verified literature. Run `claude` inside
+that folder. It includes a worked example that writes up this calculator's
+glove results.
 
 ## API
 

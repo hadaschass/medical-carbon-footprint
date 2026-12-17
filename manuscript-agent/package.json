@@ -1,0 +1,14 @@
+{
+  "name": "manuscript-agent",
+  "version": "1.0.0",
+  "description": "Claude Code workplace that drafts, fills and reviews research manuscripts against venue rules and current literature.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node tools/ms.mjs check",
+    "lit": "node tools/lit.mjs"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

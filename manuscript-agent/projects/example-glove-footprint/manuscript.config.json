@@ -1,0 +1,41 @@
+{
+  "title": "Cradle-to-grave carbon footprint of single-use examination gloves: a screening comparison of latex, nitrile and vinyl",
+  "venue": {
+    "name": "Example Journal of Sustainable Healthcare (fictitious)",
+    "type": "journal",
+    "articleType": "Original research",
+    "guidelinesUrl": ""
+  },
+  "format": "markdown",
+  "manuscriptFile": "draft/manuscript.md",
+  "citationStyle": "vancouver",
+  "requiredSections": [
+    "Abstract",
+    "Introduction",
+    "Methods",
+    "Results",
+    "Discussion",
+    "Conclusions",
+    "References"
+  ],
+  "limits": {
+    "totalWords": 5000,
+    "abstractWords": 250,
+    "references": 50,
+    "figures": 6,
+    "tables": 4,
+    "pages": null,
+    "sections": {}
+  },
+  "reportingGuideline": "",
+  "literature": {
+    "fromYear": 2020,
+    "sources": [
+      "openalex",
+      "crossref",
+      "pubmed"
+    ],
+    "seedPapers": []
+  },
+  "language": "en-US"
+}
